@@ -24,6 +24,7 @@ in sync with that stack.
 | `Dockerfile` | `alpine:3.25` + apk `restic rclone python3 py3-pip tzdata`; no cron. |
 | `compose.yaml` | Service, mounts, schedule env. Runtime `user:` = `0:${GID}` so pruning can unlink. |
 | `.env.example` | Host paths/UID/GID and schedule env defaults (source of truth — do not restate values here). |
+| `.github/workflows/docker-publish.yml` | Tag-push CI: dual-arch (amd64/arm64) build → GHCR `:version` + `:latest`; branch/PR builds verify only. |
 
 ## Invariants (the gate)
 

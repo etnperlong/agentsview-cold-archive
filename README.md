@@ -71,13 +71,20 @@ docker compose run --rm --entrypoint restic cold-archive \
 
 ## Deploy
 
+Images are published to GHCR by CI
+(`.github/workflows/docker-publish.yml`) on tag push: `v0.1.0` builds
+`linux/amd64` + `linux/arm64` and tags `ghcr.io/etnperlong/agentsview-cold-archive:0.1.0`
+and `:latest`. Pin a version via `COLD_ARCHIVE_IMAGE` in `.env`.
+
 ```sh
 cp .env.example .env   # set AGENTSVIEW_ARCHIVE_DIR to match AgentsView stack
-docker compose build
+docker compose pull    # or: docker compose build  (local build)
 docker compose up -d
 docker compose exec cold-archive agentsview-cold-archive backup --dry-run
 docker compose logs -f cold-archive
 ```
+
+Release: bump `version` in `pyproject.toml`, then `git tag v0.1.0 && git push origin v0.1.0`.
 
 ## Local pruning (opt-in, gated)
 

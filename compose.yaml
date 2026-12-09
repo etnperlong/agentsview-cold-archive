@@ -4,8 +4,11 @@ services:
   cold-archive:
     build:
       context: .
-    image: agentsview-cold-archive:latest
-    restart: unless-stopped
+    # Published to GHCR by .github/workflows/docker-publish.yml on tag push
+    # (v0.1.0 -> :0.1.0 + :latest, both arches). Override COLD_ARCHIVE_IMAGE
+    # to pin a version or use a locally built image.
+    image: ${COLD_ARCHIVE_IMAGE:-ghcr.io/etnperlong/agentsview-cold-archive:latest}
+    pull_policy: ${COLD_ARCHIVE_PULL_POLICY:-missing}
     # Resident Python scheduler (in-process). It inherits the full container
     # environment (no cron-style env loss), logs to stderr = docker logs,
     # and handles SIGTERM cleanly. Override command for one-shots:
