@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentsview-cold-archive"
+version = "0.1.0"
+description = "Center-side cold archive for AgentsView raw session files: restic snapshot of the shared archive to an encrypted Dropbox repo via rclone."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+agentsview-cold-archive = "agentsview_cold_archive.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

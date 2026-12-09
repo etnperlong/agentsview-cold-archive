@@ -1,0 +1,69 @@
+name: agentsview-cold-archive
+
+services:
+  cold-archive:
+    build:
+      context: .
+    image: agentsview-cold-archive:latest
+    restart: unless-stopped
+    # Resident Python scheduler (in-process). It inherits the full container
+    # environment (no cron-style env loss), logs to stderr = docker logs,
+    # and handles SIGTERM cleanly. Override command for one-shots:
+    #   docker compose run --rm cold-archive backup
+    command: ["serve"]
+    environment:
+      # Shared archive, mounted read-write ONLY so prune-local can delete
+      # gated copies; see README. AgentsView mounts the same host dir :ro.
+      COLD_ARCHIVE_DIR: /archive
+      # Persistent scheduler state (last-run timestamps). Bind-mounted below;
+      # without it a restart re-runs today's passed slots (safe, just wasteful).
+      COLD_STATE_DIR: /var/lib/cold-archive
+      # restic repo on Dropbox via rclone backend. Requires rclone config.
+      RESTIC_REPOSITORY: "rclone:dropbox:agentsview-cold"
+      # Password via file (0600), never env in compose (would leak via inspect).
+      RESTIC_PASSWORD_FILE: /run/secrets/restic-password
+      # rclone config, mounted ro, holds the Dropbox oauth token + own App Key.
+      RCLONE_CONFIG: /run/secrets/rclone.conf
+      TZ: ${TZ:-Asia/Shanghai}
+      # --- schedule (env-configured, no crontab expressions) ---
+      # Daily backup at HH:MM container-local time.
+      COLD_BACKUP_TIME: "${COLD_BACKUP_TIME:-03:17}"
+      # Weekly forget+prune: weekday 0=Mon..6=Sun, at HH:MM.
+      COLD_FORGET_WEEKDAY: "${COLD_FORGET_WEEKDAY:-6}"
+      COLD_FORGET_TIME: "${COLD_FORGET_TIME:-04:23}"
+      # Monthly check: day-of-month, at HH:MM.
+      COLD_CHECK_DAY: "${COLD_CHECK_DAY:-1}"
+      COLD_CHECK_TIME: "${COLD_CHECK_TIME:-05:31}"
+      # Optional local pruning; keep 0 (off) until shadow-validated.
+      COLD_PRUNE_LOCAL: "${COLD_PRUNE_LOCAL:-0}"
+      COLD_PRUNE_TIME: "${COLD_PRUNE_TIME:-04:10}"
+      COLD_PRUNE_OLDER_THAN_DAYS: "${COLD_PRUNE_OLDER_THAN_DAYS:-45}"
+    # Run as the archive GID owner so prune-local can unlink old files.
+    # The AgentsView stack joins ${AGENTSVIEW_ARCHIVE_GID:-995} to read /archive.
+    user: "${COLD_ARCHIVE_UID:-0}:${AGENTSVIEW_ARCHIVE_GID:-995}"
+    volumes:
+      - type: bind
+        source: ${AGENTSVIEW_ARCHIVE_DIR:-/opt/agentsview/archive}
+        target: /archive
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${COLD_ARCHIVE_SECRETS_DIR:-/opt/agentsview-cold-archive/secrets}
+        target: /run/secrets
+        read_only: true
+        bind:
+          create_host_path: false
+      # Scheduler state: survives `docker compose down/up` and image rebuilds.
+      # Pre-create on host with the runtime UID/GID (see .env.example).
+      - type: bind
+        source: ${COLD_STATE_DIR_HOST:-/opt/agentsview-cold-archive/state}
+        target: /var/lib/cold-archive
+        bind:
+          create_host_path: false
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    logging:
+      options:
+        max-size: "20m"
+        max-file: "3"
