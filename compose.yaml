@@ -22,8 +22,8 @@ services:
       # without it a restart re-runs today's passed slots (safe, just wasteful).
       COLD_STATE_DIR: /var/lib/cold-archive
       # Restic repo location (configurable via .env RESTIC_REPOSITORY).
-      # Dropbox Scoped "App folder" apps see their app folder as root, so
-      # rclone:dropbox alone works; add a subpath for Full Dropbox apps.
+      # ALWAYS include a subpath: Dropbox rejects root ("") operations
+      # for App-folder/sandbox apps, so bare rclone:dropbox stays empty.
       RESTIC_REPOSITORY: "${RESTIC_REPOSITORY:-rclone:dropbox:agentsview-cold}"
       # Password via file (0600), never env in compose (would leak via inspect).
       RESTIC_PASSWORD_FILE: /run/secrets/restic-password
