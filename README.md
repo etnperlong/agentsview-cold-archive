@@ -68,7 +68,7 @@ sudo cp ~/.config/rclone/rclone.conf /opt/agentsview-cold-archive/rclone/rclone.
 printf '%s\n' "$RESTIC_PASSWORD" > /opt/agentsview-cold-archive/secrets/restic-password
 chmod 0600 /opt/agentsview-cold-archive/secrets/* /opt/agentsview-cold-archive/rclone/rclone.conf
 docker compose run --rm --entrypoint restic cold-archive \
-  -r rclone:dropbox:agentsview-cold init
+  -r rclone:dropbox:agentsview-cold --password-file /run/secrets/restic-password init
 #    ^^^ keep a second copy of the password off-host; loss = repo unrecoverable.
 ```
 
