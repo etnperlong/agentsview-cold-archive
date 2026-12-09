@@ -25,8 +25,9 @@ services:
       RESTIC_REPOSITORY: "rclone:dropbox:agentsview-cold"
       # Password via file (0600), never env in compose (would leak via inspect).
       RESTIC_PASSWORD_FILE: /run/secrets/restic-password
-      # rclone config, mounted ro, holds the Dropbox oauth token + own App Key.
-      RCLONE_CONFIG: /run/secrets/rclone.conf
+      # rclone config on the writable /run/rclone mount (token refresh
+      # rewrites it); holds the Dropbox oauth token + own App Key.
+      RCLONE_CONFIG: /run/rclone/rclone.conf
       TZ: ${TZ:-Asia/Shanghai}
       # --- schedule (env-configured, no crontab expressions) ---
       # Daily backup at HH:MM container-local time.
@@ -50,10 +51,20 @@ services:
         target: /archive
         bind:
           create_host_path: false
+      # restic password only (read-only). rclone.conf lives on its own
+      # writable mount below: Dropbox tokens expire ~hourly and rclone
+      # rewrites the config on refresh; a read-only file breaks auth.
       - type: bind
         source: ${COLD_ARCHIVE_SECRETS_DIR:-/opt/agentsview-cold-archive/secrets}
         target: /run/secrets
         read_only: true
+        bind:
+          create_host_path: false
+      # rclone config (own dir, writable, 0600 file inside). Only the
+      # container user needs write; pre-create with runtime UID/GID.
+      - type: bind
+        source: ${COLD_RCLONE_DIR_HOST:-/opt/agentsview-cold-archive/rclone}
+        target: /run/rclone
         bind:
           create_host_path: false
       # Scheduler state: survives `docker compose down/up` and image rebuilds.

@@ -59,11 +59,14 @@ docker compose run --rm cold-archive serve --run-backup-now
 #    grant Files.Content.Read, Files.Content.Write, Sharing.Read.
 # 2. rclone config on the host (interactive OAuth once):
 rclone config            # remote name: dropbox  (own app_key/app_secret)
-# 3. Secrets dir (0600), then create the restic repo:
+# 3. Host dirs, then create the restic repo. NOTE the split: password is
+#    read-only; rclone.conf is on its own writable mount (token refresh
+#    rewrites it, Dropbox tokens expire ~hourly).
 sudo install -d -m 0700 /opt/agentsview-cold-archive/secrets
-sudo cp ~/.config/rclone/rclone.conf /opt/agentsview-cold-archive/secrets/rclone.conf
+sudo install -d -o 0 -g 995 -m 0700 /opt/agentsview-cold-archive/rclone
+sudo cp ~/.config/rclone/rclone.conf /opt/agentsview-cold-archive/rclone/rclone.conf
 printf '%s\n' "$RESTIC_PASSWORD" > /opt/agentsview-cold-archive/secrets/restic-password
-chmod 0600 /opt/agentsview-cold-archive/secrets/*
+chmod 0600 /opt/agentsview-cold-archive/secrets/* /opt/agentsview-cold-archive/rclone/rclone.conf
 docker compose run --rm --entrypoint restic cold-archive \
   -r rclone:dropbox:agentsview-cold init
 #    ^^^ keep a second copy of the password off-host; loss = repo unrecoverable.

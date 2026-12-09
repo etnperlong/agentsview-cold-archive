@@ -42,6 +42,10 @@ in sync with that stack.
   and `rclone.conf` live host-side under `secrets/` (mode 0600), mounted
   read-only at `/run/secrets`. Password loss = repo unrecoverable; that
   warning belongs in `README.md` setup, kept current there.
+- **rclone.conf must be writable.** Dropbox tokens expire ~hourly and
+  rclone rewrites the config on refresh; it lives on its own rw mount
+  (`/run/rclone`), never inside the read-only secrets mount. The restic
+  password alone stays read-only.
 - **State is advisory.** A missing/corrupt `serve-state.json` falls back
   to in-memory scheduling. Never let state IO raise out of `serve`.
 
