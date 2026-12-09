@@ -67,8 +67,10 @@ sudo install -d -o 0 -g 995 -m 0700 /opt/agentsview-cold-archive/rclone
 sudo cp ~/.config/rclone/rclone.conf /opt/agentsview-cold-archive/rclone/rclone.conf
 printf '%s\n' "$RESTIC_PASSWORD" > /opt/agentsview-cold-archive/secrets/restic-password
 chmod 0600 /opt/agentsview-cold-archive/secrets/* /opt/agentsview-cold-archive/rclone/rclone.conf
+# Repo location comes from .env RESTIC_REPOSITORY (default below).
+# Scoped "App folder" apps: rclone:dropbox (app folder is the root).
 docker compose run --rm --entrypoint restic cold-archive \
-  -r rclone:dropbox:agentsview-cold --password-file /run/secrets/restic-password init
+  -r "${RESTIC_REPOSITORY:-rclone:dropbox:agentsview-cold}" --password-file /run/secrets/restic-password init
 #    ^^^ keep a second copy of the password off-host; loss = repo unrecoverable.
 ```
 

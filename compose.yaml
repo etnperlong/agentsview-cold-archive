@@ -21,8 +21,10 @@ services:
       # Persistent scheduler state (last-run timestamps). Bind-mounted below;
       # without it a restart re-runs today's passed slots (safe, just wasteful).
       COLD_STATE_DIR: /var/lib/cold-archive
-      # restic repo on Dropbox via rclone backend. Requires rclone config.
-      RESTIC_REPOSITORY: "rclone:dropbox:agentsview-cold"
+      # Restic repo location (configurable via .env RESTIC_REPOSITORY).
+      # Dropbox Scoped "App folder" apps see their app folder as root, so
+      # rclone:dropbox alone works; add a subpath for Full Dropbox apps.
+      RESTIC_REPOSITORY: "${RESTIC_REPOSITORY:-rclone:dropbox:agentsview-cold}"
       # Password via file (0600), never env in compose (would leak via inspect).
       RESTIC_PASSWORD_FILE: /run/secrets/restic-password
       # rclone config on the writable /run/rclone mount (token refresh
