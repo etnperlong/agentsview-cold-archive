@@ -153,6 +153,10 @@ jobs:
           docker buildx imagetools create $(echo "$TAGS" | sed 's/^/-t /') $sources
 
       - name: Inspect published manifest
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
         run: |
-          docker buildx imagetools inspect \
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.ref_name }}
+          # First tag only (0.1.0 on tag push, main on branch push);
+          # github.ref_name would be v0.1.0, which is never a docker tag.
+          first_tag="$(echo "$TAGS" | head -n1)"
+          docker buildx imagetools inspect "$first_tag"
